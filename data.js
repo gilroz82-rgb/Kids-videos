@@ -23,6 +23,7 @@ const CATS = [
   ['oqL000Fbq0Y','Itche Kadoozy: Chanukah 3','Itche Kadoozy'],
  ]},
  {name:'סיפורים ושירים', icon:'📖', v:[
+  ['YhWoOI8MaME','הבית של במבה: איך מכינים במבה','במבה'],
   ['jXLTzQ5Vql0','כשאומרים תודה רואים ניסים','רחלי הקטנה'],
   ['NpCJRDWfpuw','הרכבת לשמחה','רחלי הקטנה'],
   ['oMzcJztVGMU','השמחה היא רפואה','רחלי הקטנה'],
