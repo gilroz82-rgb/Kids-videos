@@ -28,7 +28,13 @@ button:focus{outline:6px solid var(--sun);outline-offset:4px}
 #pl .bar{display:flex;align-items:center;gap:16px;padding:10px 16px;background:#111}
 #back{font:inherit;font-size:22px;border:0;border-radius:12px;padding:10px 22px;background:var(--sun);color:#000;cursor:pointer;min-height:52px}
 #pl h3{margin:0;font-size:20px;font-weight:600}
-#pl iframe{flex:1;width:100%;border:0}
+#stage{flex:1;position:relative;background:#000}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#shield{position:absolute;inset:0;z-index:2;cursor:pointer;background:transparent}
+#shield.cover{background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+#shield .big{display:none;font-size:110px;color:var(--sun);line-height:1}
+#shield.cover .big{display:block}
+.cb{font:inherit;font-size:22px;border:0;border-radius:12px;padding:10px 20px;background:#fff;color:#000;cursor:pointer;min-height:52px}
 @media(prefers-reduced-motion:reduce){.t:focus{transform:none}}
 </style>
 </head>
@@ -37,8 +43,11 @@ button:focus{outline:6px solid var(--sun);outline-offset:4px}
 <nav id="nav"></nav>
 <main id="main"></main>
 <div id="pl" role="dialog" aria-modal="true">
- <div class="bar"><button id="back">→ חזרה</button><h3 id="pt"></h3></div>
- <iframe id="fr" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="נגן"></iframe>
+ <div class="bar"><button id="back">→ חזרה</button><button id="pp" class="cb">⏸ עצור</button><button id="nx" class="cb">הבא ⏭</button><button id="fs" class="cb">⛶ מסך מלא</button><h3 id="pt"></h3></div>
+ <div id="stage">
+  <iframe id="fr" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" title="נגן"></iframe>
+  <div id="shield" aria-hidden="true"><div class="big">▶</div></div>
+ </div>
 </div>
 <script src="data.js"></script>
 <script>
@@ -53,17 +62,42 @@ nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
  nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
  const s=document.getElementById('c'+b.dataset.c);s.scrollIntoView({block:'start'});s.querySelector('.t')?.focus({preventScroll:true});});
 const pl=document.getElementById('pl'),fr=document.getElementById('fr'),pt=document.getElementById('pt'),back=document.getElementById('back');
-let last=null;
-function openV(b){last=b;pt.textContent=b.dataset.t;
- fr.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(b.dataset.id)+'?autoplay=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3';
- pl.classList.add('open');history.pushState({p:1},'');back.focus();}
-function closeV(){if(!pl.classList.contains('open'))return;fr.src='about:blank';pl.classList.remove('open');last?.focus();}
+const pp=document.getElementById('pp'),nx=document.getElementById('nx'),fsb=document.getElementById('fs'),shield=document.getElementById('shield');
+const YT='https://www.youtube-nocookie.com';
+let last=null,playing=false,dur=0,ended=false;
+// שולט בנגן רק דרך הודעות. שכבה שקופה מכסה את הנגן, כך שאי אפשר ללחוץ על שום קישור של יוטיוב
+function cmd(f,a=[]){try{fr.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a}),YT);}catch(_){}}
+function setPlaying(p){playing=p;pp.textContent=p===false?'▶ נגן':'⏸ עצור';shield.classList.toggle('cover',p===false);}
+function nextTile(){if(!last)return null;const g=[...last.parentElement.querySelectorAll('.t')];return g[g.indexOf(last)+1]||null;}
+function load(b){last=b;pt.textContent=b.dataset.t;dur=0;ended=false;setPlaying(null);
+ nx.style.display=nextTile()?'':'none';
+ fr.src=YT+'/embed/'+encodeURIComponent(b.dataset.id)+'?autoplay=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&controls=0&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);}
+function finish(){if(ended)return;ended=true;cmd('pauseVideo');const n=nextTile();if(n)load(n);else back.click();}
+fr.addEventListener('load',()=>{try{fr.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),YT);}catch(_){}});
+addEventListener('message',e=>{if(e.origin!==YT||!pl.classList.contains('open'))return;let m;try{m=JSON.parse(e.data);}catch(_){return;}
+ const i=m.info;if(!i||typeof i!=='object')return;
+ if(typeof i.duration==='number'&&i.duration>0)dur=i.duration;
+ // לפני שהסרטון נגמר עוברים לסרטון הבא, כדי שמסך ההמלצות של יוטיוב לא יופיע
+ if(typeof i.currentTime==='number'&&dur>0&&i.currentTime>=dur-1.2)finish();
+ if(i.playerState===0)finish();
+ else if(i.playerState===1)setPlaying(true);
+ else if(i.playerState===2)setPlaying(false);});
+function openV(b){load(b);pl.classList.add('open');history.pushState({p:1},'');pp.focus();}
+function closeV(){if(!pl.classList.contains('open'))return;fr.src='about:blank';pl.classList.remove('open');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});last?.focus();}
+function toggle(){if(playing===true){cmd('pauseVideo');setPlaying(false);}else{cmd('playVideo');setPlaying(true);}}
+pp.addEventListener('click',toggle);shield.addEventListener('click',toggle);
+nx.addEventListener('click',()=>{const n=nextTile();if(n)load(n);});
+fsb.addEventListener('click',()=>{document.fullscreenElement?document.exitFullscreen().catch(()=>{}):pl.requestFullscreen?.().catch(()=>{});});
 main.addEventListener('click',e=>{const b=e.target.closest('.t');if(b)openV(b);});
 back.addEventListener('click',()=>history.state?.p?history.back():closeV());
 addEventListener('popstate',closeV);
 // ניווט בחצים לשלט של טלוויזיה
 addEventListener('keydown',e=>{
- if(pl.classList.contains('open')){if(e.key==='Escape'||e.key==='Backspace'){e.preventDefault();back.click();}return;}
+ if(pl.classList.contains('open')){if(e.key==='Escape'||e.key==='Backspace'){e.preventDefault();back.click();return;}
+  const bs=[...pl.querySelectorAll('.bar button')].filter(x=>x.offsetParent);const k=bs.indexOf(document.activeElement);
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const st=e.key==='ArrowLeft'?1:-1;(bs[k<0?0:(k+st+bs.length)%bs.length]).focus();}
+  else if((e.key==='ArrowUp'||e.key==='ArrowDown')&&k<0){e.preventDefault();pp.focus();}
+  return;}
  const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!d)return;
  const all=[...document.querySelectorAll('nav button,.t')];const cur=document.activeElement;
  if(!all.includes(cur)){e.preventDefault();all[0].focus();return;}
