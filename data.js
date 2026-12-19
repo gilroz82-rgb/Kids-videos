@@ -52,6 +52,17 @@ const CATS = [
   ['6J_W5Z7WB18','ספיישל יום ירושלים','ערוץ מאיר לילדים'],
   ['cK9s13D34bU','מה המצב? פרק 1','ערוץ מאיר לילדים'],
  ]},
+ {name:'שירים קצביים', icon:'🎵', v:[
+  ['Na9BaMutQ8Q','הללו בתוף ומחול','מקהלת מלכות'],
+  ['ooWuq064T28','מחרוזת ריקודים','מקהלת מלכות'],
+  ['iTBGychV79E','בנה ביתך','מקהלת מלכות'],
+  ['n2h0VaWz3hA','קידוש','מקהלת מלכות'],
+  ['14FB4Ixtwmw','Hashem Is Here, Hashem Is There','Uncle Moishy'],
+  ['4dxTiMYhMyo','We Love Doing Mitzvos','Uncle Moishy'],
+  ['TGSLqI7Es6Y','The Ahavas Yisroel Song','Uncle Moishy'],
+  ['0zEkrLBN5KA','I Have A Mezuzah','Uncle Moishy'],
+  ['Rb_bkrpVNCM','נתעמל עם מנדי','Mendy Music'],
+]},
  {name:'מידות טובות', icon:'💛', v:[
   ['u8EyPTEOBBI','אל תלבין פני חברך ברבים','צור משלנו'],
   ['ViA4pTYcOug','לא תיקום ולא תיטור','צור משלנו'],
