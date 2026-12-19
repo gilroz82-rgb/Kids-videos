@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>הסרטונים שלנו</title>
+<style>
+:root{--bg:#0e3b5c;--band:#0a2c45;--tile:#ffffff;--ink:#14212b;--sun:#ffc53d;--sky:#8fd3ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:18px/1.4 "Segoe UI",Arial,sans-serif;overflow-x:clip}
+header{padding:20px 4vw 8px}
+h1{margin:0;font-size:40px;line-height:1.1;color:var(--sun)}
+nav{display:flex;flex-wrap:wrap;gap:10px;padding:12px 4vw 18px;background:var(--band);position:sticky;top:0;z-index:2}
+nav button{font:inherit;font-size:18px;border:0;border-radius:999px;padding:10px 18px;background:#fff;color:var(--ink);cursor:pointer;min-height:48px}
+nav button.on{background:var(--sun)}
+main{padding:10px 4vw 60px}
+h2{font-size:28px;margin:28px 0 12px;color:var(--sky)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.t{font:inherit;text-align:start;border:0;border-radius:16px;background:var(--tile);color:var(--ink);padding:0;cursor:pointer;overflow:hidden;display:flex;flex-direction:column}
+.t .im{aspect-ratio:16/9;background:#cfe7f5 center/cover no-repeat}
+.t b{display:block;padding:10px 12px 2px;font-size:18px}
+.t span{display:block;padding:0 12px 12px;font-size:15px;color:#4a5a66}
+button:focus{outline:6px solid var(--sun);outline-offset:4px}
+.t:focus{transform:scale(1.04)}
+#pl{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:5}
+#pl.open{display:flex}
+#pl .bar{display:flex;align-items:center;gap:16px;padding:10px 16px;background:#111}
+#back{font:inherit;font-size:22px;border:0;border-radius:12px;padding:10px 22px;background:var(--sun);color:#000;cursor:pointer;min-height:52px}
+#pl h3{margin:0;font-size:20px;font-weight:600}
+#pl iframe{flex:1;width:100%;border:0}
+@media(prefers-reduced-motion:reduce){.t:focus{transform:none}}
+</style>
+</head>
+<body>
+<header><h1>הסרטונים שלנו</h1></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div id="pl" role="dialog" aria-modal="true">
+ <div class="bar"><button id="back">→ חזרה</button><h3 id="pt"></h3></div>
+ <iframe id="fr" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="נגן"></iframe>
+</div>
+<script src="data.js"></script>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nav=document.getElementById('nav'),main=document.getElementById('main');
+nav.innerHTML=CATS.map((c,i)=>`<button data-c="${i}">${c.icon} ${esc(c.name)}</button>`).join('');
+main.innerHTML=CATS.map((c,i)=>`<section id="c${i}"><h2>${c.icon} ${esc(c.name)}</h2><div class="grid">${
+ c.v.map(([id,t,ch])=>`<button class="t" data-id="${esc(id)}" data-t="${esc(t)}"><div class="im" style="background-image:url('https://i.ytimg.com/vi/${esc(id)}/mqdefault.jpg')"></div><b>${esc(t)}</b><span>${esc(ch)}</span></button>`).join('')
+}</div></section>`).join('');
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+ const s=document.getElementById('c'+b.dataset.c);s.scrollIntoView({block:'start'});s.querySelector('.t')?.focus({preventScroll:true});});
+const pl=document.getElementById('pl'),fr=document.getElementById('fr'),pt=document.getElementById('pt'),back=document.getElementById('back');
+let last=null;
+function openV(b){last=b;pt.textContent=b.dataset.t;
+ fr.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(b.dataset.id)+'?autoplay=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3';
+ pl.classList.add('open');history.pushState({p:1},'');back.focus();}
+function closeV(){if(!pl.classList.contains('open'))return;fr.src='about:blank';pl.classList.remove('open');last?.focus();}
+main.addEventListener('click',e=>{const b=e.target.closest('.t');if(b)openV(b);});
+back.addEventListener('click',()=>history.state?.p?history.back():closeV());
+addEventListener('popstate',closeV);
+// ניווט בחצים לשלט של טלוויזיה
+addEventListener('keydown',e=>{
+ if(pl.classList.contains('open')){if(e.key==='Escape'||e.key==='Backspace'){e.preventDefault();back.click();}return;}
+ const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!d)return;
+ const all=[...document.querySelectorAll('nav button,.t')];const cur=document.activeElement;
+ if(!all.includes(cur)){e.preventDefault();all[0].focus();return;}
+ const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
+ for(const el of all){if(el===cur)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2-cx,y=q.top+q.height/2-cy;
+  const along=x*d[0]+y*d[1];if(along<=4)continue;const across=Math.abs(x*d[1]+y*d[0]);const s=along+across*2;if(s<bs){bs=s;best=el;}}
+ if(best){e.preventDefault();best.focus();best.scrollIntoView({block:'nearest'});}
+});
+document.querySelector('.t')?.focus();
+}
+</script>
+</body>
+</html>
