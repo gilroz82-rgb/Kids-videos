@@ -9,7 +9,13 @@
 :root{--bg:#0e3b5c;--band:#0a2c45;--tile:#ffffff;--ink:#14212b;--sun:#ffc53d;--sky:#8fd3ff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:#fff;font:18px/1.4 "Segoe UI",Arial,sans-serif;overflow-x:clip}
-header{padding:20px 4vw 8px}
+header{padding:20px 4vw 8px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
+#sb{display:flex;gap:10px;flex:1 1 360px;max-width:640px}
+#q{font:inherit;font-size:22px;flex:1;border:0;border-radius:14px;padding:10px 16px;min-height:56px;color:var(--ink)}
+#q:focus{outline:6px solid var(--sun);outline-offset:2px}
+#mic{font-size:26px;border:0;border-radius:14px;min-width:64px;min-height:56px;background:#fff;cursor:pointer}
+#mic.on{background:#ff6b6b}
+#none{display:none;font-size:22px;padding:30px 0;color:var(--sky)}
 h1{margin:0;font-size:40px;line-height:1.1;color:var(--sun)}
 nav{display:flex;flex-wrap:wrap;gap:10px;padding:12px 4vw 18px;background:var(--band);position:sticky;top:0;z-index:2}
 nav button{font:inherit;font-size:18px;border:0;border-radius:999px;padding:10px 18px;background:#fff;color:var(--ink);cursor:pointer;min-height:48px}
@@ -39,7 +45,9 @@ button:focus{outline:6px solid var(--sun);outline-offset:4px}
 </style>
 </head>
 <body>
-<header><h1>הסרטונים שלנו</h1></header>
+<header><h1>הסרטונים שלנו</h1>
+ <div id="sb" role="search"><input id="q" type="search" placeholder="🔍 חיפוש בסרטונים שלנו" aria-label="חיפוש בסרטונים שלנו" autocomplete="off"><button id="mic" hidden aria-label="חיפוש בקול">🎤</button></div>
+</header>
 <nav id="nav"></nav>
 <main id="main"></main>
 <div id="pl" role="dialog" aria-modal="true">
@@ -59,6 +67,7 @@ main.innerHTML=CATS.map((c,i)=>`<section id="c${i}"><h2>${c.icon} ${esc(c.name)}
  c.v.map(([id,t,ch])=>`<button class="t" data-id="${esc(id)}" data-t="${esc(t)}"><div class="im" style="background-image:url('https://i.ytimg.com/vi/${esc(id)}/mqdefault.jpg')"></div><b>${esc(t)}</b><span>${esc(ch)}</span></button>`).join('')
 }</div></section>`).join('');
 nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(q.value){q.value='';filter();}
  nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
  const s=document.getElementById('c'+b.dataset.c);s.scrollIntoView({block:'start'});s.querySelector('.t')?.focus({preventScroll:true});});
 const pl=document.getElementById('pl'),fr=document.getElementById('fr'),pt=document.getElementById('pt'),back=document.getElementById('back');
@@ -91,6 +100,25 @@ fsb.addEventListener('click',()=>{document.fullscreenElement?document.exitFullsc
 main.addEventListener('click',e=>{const b=e.target.closest('.t');if(b)openV(b);});
 back.addEventListener('click',()=>history.state?.p?history.back():closeV());
 addEventListener('popstate',closeV);
+// חיפוש רק בתוך הרשימה של העמוד, לא ביוטיוב
+const q=document.getElementById('q'),mic=document.getElementById('mic');
+const norm=t=>String(t).toLowerCase().replace(/[\u0591-\u05C7"'״׳.,!?-]/g,'').replace(/\s+/g,' ').trim();
+main.insertAdjacentHTML('beforeend','<div id="none">לא מצאנו סרטון כזה ברשימה שלנו</div>');
+const noneEl=document.getElementById('none');
+main.querySelectorAll('section').forEach((sec,i)=>{const cat=CATS[i].name;sec.querySelectorAll('.t').forEach(t=>{t.dataset.k=norm(t.dataset.t+' '+t.querySelector('span').textContent+' '+cat);});});
+function filter(){const w=norm(q.value).split(' ').filter(Boolean);let any=0;
+ main.querySelectorAll('section').forEach(sec=>{let n=0;sec.querySelectorAll('.t').forEach(t=>{const ok=w.every(x=>t.dataset.k.includes(x));t.hidden=!ok;if(ok)n++;});sec.hidden=!n;any+=n;});
+ noneEl.style.display=any?'none':'block';}
+q.addEventListener('input',filter);
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();main.querySelector('.t:not([hidden])')?.focus();}});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){mic.hidden=false;let rec=null;
+ mic.addEventListener('click',()=>{if(rec){rec.stop();return;}
+  rec=new SR();rec.lang='he-IL';rec.interimResults=false;rec.maxAlternatives=1;mic.classList.add('on');
+  rec.onresult=e=>{q.value=e.results[0][0].transcript;filter();};
+  rec.onerror=()=>{q.placeholder='המיקרופון לא עבד, אפשר לכתוב';};
+  rec.onend=()=>{rec=null;mic.classList.remove('on');};
+  try{rec.start();}catch(_){rec=null;mic.classList.remove('on');}});}
 // ניווט בחצים לשלט של טלוויזיה
 addEventListener('keydown',e=>{
  if(pl.classList.contains('open')){if(e.key==='Escape'||e.key==='Backspace'){e.preventDefault();back.click();return;}
@@ -99,7 +127,8 @@ addEventListener('keydown',e=>{
   else if((e.key==='ArrowUp'||e.key==='ArrowDown')&&k<0){e.preventDefault();pp.focus();}
   return;}
  const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!d)return;
- const all=[...document.querySelectorAll('nav button,.t')];const cur=document.activeElement;
+ const cur=document.activeElement;if(cur===q&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;
+ const all=[...document.querySelectorAll('#q,#mic,nav button,.t')].filter(x=>x.offsetParent);
  if(!all.includes(cur)){e.preventDefault();all[0].focus();return;}
  const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
  for(const el of all){if(el===cur)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2-cx,y=q.top+q.height/2-cy;
