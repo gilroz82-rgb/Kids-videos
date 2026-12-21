@@ -65,7 +65,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const nav=document.getElementById('nav'),main=document.getElementById('main');
 nav.innerHTML=CATS.map((c,i)=>`<button data-c="${i}">${c.icon} ${esc(c.name)}</button>`).join('');
 main.innerHTML=CATS.map((c,i)=>`<section id="c${i}"><h2>${c.icon} ${esc(c.name)}</h2><div class="grid">${
- c.v.map(([id,t,ch])=>`<button class="t" data-id="${esc(id)}" data-t="${esc(t)}"><div class="im" style="background-image:url('https://i.ytimg.com/vi/${esc(id)}/mqdefault.jpg')"></div><b>${esc(t)}</b><span>${esc(ch)}</span></button>`).join('')
+ c.v.map(([id,t,ch,th])=>`<button class="t" data-id="${esc(id)}" data-t="${esc(t)}"><div class="im" style="background-image:url('https://i.ytimg.com/vi/${esc(th||id)}/mqdefault.jpg')"></div><b>${esc(t)}</b><span>${esc(ch)}</span></button>`).join('')
 }</div></section>`).join('');
 nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(q.value){q.value='';filter();}
@@ -79,24 +79,27 @@ let last=null,playing=false,dur=0,ended=false;
 function cmd(f,a=[]){try{fr.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a}),YT);}catch(_){}}
 function setPlaying(p){playing=p;pp.textContent=p===false?'▶ נגן':'⏸ עצור';shield.classList.toggle('cover',p===false);}
 function nextTile(){if(!last)return null;const g=[...last.parentElement.querySelectorAll('.t')];return g[g.indexOf(last)+1]||null;}
+let isList=false;
 function load(b){last=b;pt.textContent=b.dataset.t;dur=0;ended=false;setPlaying(null);
- nx.style.display=nextTile()?'':'none';
- fr.src=YT+'/embed/'+encodeURIComponent(b.dataset.id)+'?autoplay=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&controls=0&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);}
-function finish(){if(ended)return;ended=true;cmd('pauseVideo');const n=nextTile();if(n)load(n);else back.click();}
+ const id=b.dataset.id;isList=id.startsWith('list:');
+ nx.style.display=(isList||nextTile())?'':'none';
+ // רשימת השמעה: יוטיוב מנגן את כל הפרקים לפי הסדר, והרשימה מתעדכנת לבד כשעולה פרק חדש
+ fr.src=YT+'/embed/'+(isList?'videoseries?list='+encodeURIComponent(id.slice(5))+'&':encodeURIComponent(id)+'?')+'autoplay=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&controls=0&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);}
+function finish(){if(ended)return;ended=true;if(isList){cmd('nextVideo');setTimeout(()=>{ended=false;},4000);return;}cmd('pauseVideo');const n=nextTile();if(n)load(n);else back.click();}
 fr.addEventListener('load',()=>{try{fr.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),YT);}catch(_){}});
 addEventListener('message',e=>{if(e.origin!==YT||!pl.classList.contains('open'))return;let m;try{m=JSON.parse(e.data);}catch(_){return;}
  const i=m.info;if(!i||typeof i!=='object')return;
  if(typeof i.duration==='number'&&i.duration>0)dur=i.duration;
  // לפני שהסרטון נגמר עוברים לסרטון הבא, כדי שמסך ההמלצות של יוטיוב לא יופיע
  if(typeof i.currentTime==='number'&&dur>0&&i.currentTime>=dur-1.2)finish();
- if(i.playerState===0)finish();
+ if(i.playerState===0){if(isList)back.click();else finish();}
  else if(i.playerState===1)setPlaying(true);
  else if(i.playerState===2)setPlaying(false);});
 function openV(b){load(b);pl.classList.add('open');history.pushState({p:1},'');pp.focus();}
 function closeV(){if(!pl.classList.contains('open'))return;fr.src='about:blank';pl.classList.remove('open');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});last?.focus();}
 function toggle(){if(playing===true){cmd('pauseVideo');setPlaying(false);}else{cmd('playVideo');setPlaying(true);}}
 pp.addEventListener('click',toggle);shield.addEventListener('click',toggle);
-nx.addEventListener('click',()=>{const n=nextTile();if(n)load(n);});
+nx.addEventListener('click',()=>{if(isList){cmd('nextVideo');return;}const n=nextTile();if(n)load(n);});
 fsb.addEventListener('click',()=>{document.fullscreenElement?document.exitFullscreen().catch(()=>{}):pl.requestFullscreen?.().catch(()=>{});});
 main.addEventListener('click',e=>{const b=e.target.closest('.t');if(b)openV(b);});
 back.addEventListener('click',()=>history.state?.p?history.back():closeV());
