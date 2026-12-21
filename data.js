@@ -155,7 +155,6 @@ const CATS = [
  {name:'זיקיות בשפות אחרות', icon:'🌍', v:[
   ['G5ysV958jco','El mundo de los Camaleones','ספרדית'],
   ['9FgQ5OPHIvI','El Camaleón','ספרדית'],
-  ['CXIQE3892go','El Camaleón: el lagarto que cambia de color','ספרדית'],
   ['KLVlganLw5k','Pourquoi le caméléon change de couleur ?','צרפתית'],
   ['A3JifPbXN5A','Le caméléon qui voulait rester bleu','צרפתית'],
   ['m9F2yXmaYBI','Léon le caméléon','צרפתית'],
