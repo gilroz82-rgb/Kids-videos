@@ -16,6 +16,8 @@ header{padding:20px 4vw 8px;display:flex;flex-wrap:wrap;align-items:center;gap:1
 #q:focus{outline:6px solid var(--sun);outline-offset:2px}
 #mic{font-size:26px;border:0;border-radius:14px;min-width:64px;min-height:56px;background:#fff;cursor:pointer}
 #mic.on{background:#ff6b6b}
+#study{display:none;margin:0 4vw;padding:10px 16px;border-radius:12px;background:var(--sun);color:#000;font-size:22px;font-weight:700}
+#study.on{display:block}
 #none{display:none;font-size:22px;padding:30px 0;color:var(--sky)}
 h1{margin:0;font-size:40px;line-height:1.1;color:var(--sun)}
 nav{display:flex;flex-wrap:wrap;gap:10px;padding:12px 4vw 18px;background:var(--band);position:sticky;top:0;z-index:2}
@@ -49,6 +51,7 @@ button:focus{outline:6px solid var(--sun);outline-offset:4px}
 <header><h1>הסרטונים שלנו</h1>
  <div id="sb" role="search"><input id="q" type="search" placeholder="🔍 חיפוש בסרטונים שלנו" aria-label="חיפוש בסרטונים שלנו" autocomplete="off"><button id="mic" hidden aria-label="חיפוש בקול">🎤</button></div>
 </header>
+<div id="study" role="status">📚 עכשיו זמן לימוד (15:00–16:00): רק תורה, חשבון, אנגלית ומדע</div>
 <nav id="nav"></nav>
 <main id="main"></main>
 <div id="pl" role="dialog" aria-modal="true">
@@ -110,10 +113,21 @@ const norm=t=>String(t).toLowerCase().replace(/[\u0591-\u05C7"'״׳.,!?-]/g,'').
 main.insertAdjacentHTML('beforeend','<div id="none">לא מצאנו סרטון כזה ברשימה שלנו</div>');
 const noneEl=document.getElementById('none');
 main.querySelectorAll('section').forEach((sec,i)=>{const cat=CATS[i].name;sec.querySelectorAll('.t').forEach(t=>{t.dataset.k=norm(t.dataset.t+' '+t.querySelector('span').textContent+' '+cat);});});
+// זמן לימוד: כל יום 15:00–16:00 לפי שעון ישראל מוצגים רק הנושאים הלימודיים
+const STUDY=['תורה ופרשה','בעקבות הפרשה','חשבון וקריאה','אנגלית','מדע'];
+const studyEl=document.getElementById('study');let studyNow=false;
+function israelHour(){return +new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',hour12:false}).format(new Date())%24;}
+function allowed(i){return !studyNow||STUDY.includes(CATS[i].name);}
+function checkStudy(){const was=studyNow;studyNow=israelHour()===15||/[?&]study=1/.test(location.search);if(was===studyNow&&checkStudy.done)return;checkStudy.done=1;
+ studyEl.classList.toggle('on',studyNow);
+ nav.querySelectorAll('button').forEach(b=>{b.hidden=!allowed(+b.dataset.c);});
+ filter();
+ if(studyNow&&pl.classList.contains('open')&&last){const sec=last.closest('section');if(sec&&!allowed(+sec.id.slice(1)))back.click();}}
 function filter(){const w=norm(q.value).split(' ').filter(Boolean);let any=0;
- main.querySelectorAll('section').forEach(sec=>{let n=0;sec.querySelectorAll('.t').forEach(t=>{const ok=w.every(x=>t.dataset.k.includes(x));t.hidden=!ok;if(ok)n++;});sec.hidden=!n;any+=n;});
+ main.querySelectorAll('section').forEach((sec,si)=>{let n=0;if(!allowed(si)){sec.hidden=true;return;}sec.querySelectorAll('.t').forEach(t=>{const ok=w.every(x=>t.dataset.k.includes(x));t.hidden=!ok;if(ok)n++;});sec.hidden=!n;any+=n;});
  noneEl.style.display=any?'none':'block';}
 q.addEventListener('input',filter);
+checkStudy();setInterval(checkStudy,30000);
 q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();main.querySelector('.t:not([hidden])')?.focus();}});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SR){mic.hidden=false;let rec=null;
