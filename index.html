@@ -51,7 +51,7 @@ button:focus{outline:6px solid var(--sun);outline-offset:4px}
 <header><h1>הסרטונים שלנו</h1>
  <div id="sb" role="search"><input id="q" type="search" placeholder="🔍 חיפוש בסרטונים שלנו" aria-label="חיפוש בסרטונים שלנו" autocomplete="off"><button id="mic" hidden aria-label="חיפוש בקול">🎤</button></div>
 </header>
-<div id="study" role="status">📚 עכשיו זמן לימוד (15:00–16:00): רק תורה, חשבון, אנגלית ומדע</div>
+<div id="study" role="status">📚 עכשיו זמן לימוד (15:00–16:00): רק תורה, חשבון, אנגלית, מדע ותשדירי פירות וירקות</div>
 <nav id="nav"></nav>
 <main id="main"></main>
 <div id="pl" role="dialog" aria-modal="true">
@@ -114,7 +114,7 @@ main.insertAdjacentHTML('beforeend','<div id="none">לא מצאנו סרטון �
 const noneEl=document.getElementById('none');
 main.querySelectorAll('section').forEach((sec,i)=>{const cat=CATS[i].name;sec.querySelectorAll('.t').forEach(t=>{t.dataset.k=norm(t.dataset.t+' '+t.querySelector('span').textContent+' '+cat);});});
 // זמן לימוד: כל יום 15:00–16:00 לפי שעון ישראל מוצגים רק הנושאים הלימודיים
-const STUDY=['תורה ופרשה','בעקבות הפרשה','חשבון וקריאה','אנגלית','מדע'];
+const STUDY=['תורה ופרשה','בעקבות הפרשה','חשבון וקריאה','אנגלית','מדע','תשדירי פירות וירקות'];
 const studyEl=document.getElementById('study');let studyNow=false;
 function israelHour(){return +new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',hour12:false}).format(new Date())%24;}
 function allowed(i){return !studyNow||STUDY.includes(CATS[i].name);}
