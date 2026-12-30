@@ -116,9 +116,10 @@ main.querySelectorAll('section').forEach((sec,i)=>{const cat=CATS[i].name;sec.qu
 // זמן לימוד: כל יום 15:00–16:00 לפי שעון ישראל מוצגים רק הנושאים הלימודיים
 const STUDY=['תורה ופרשה','בעקבות הפרשה','חשבון וקריאה','אנגלית','מדע','תשדירי פירות וירקות','עולם הילדים של הידברות','מאיר והפנס','אוצר הסיפורים היהודי'];
 const studyEl=document.getElementById('study');let studyNow=false;
+const NO_STUDY=['2026-12-30'];function israelDate(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem'}).format(new Date());}
 function israelHour(){return +new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',hour12:false}).format(new Date())%24;}
 function allowed(i){return !studyNow||STUDY.includes(CATS[i].name);}
-function checkStudy(){const was=studyNow;studyNow=israelHour()===15||/[?&]study=1/.test(location.search);if(was===studyNow&&checkStudy.done)return;checkStudy.done=1;
+function checkStudy(){const was=studyNow;studyNow=(israelHour()===15&&NO_STUDY.indexOf(israelDate())<0)||/[?&]study=1/.test(location.search);if(was===studyNow&&checkStudy.done)return;checkStudy.done=1;
  studyEl.classList.toggle('on',studyNow);
  nav.querySelectorAll('button').forEach(b=>{b.hidden=!allowed(+b.dataset.c);});
  filter();
